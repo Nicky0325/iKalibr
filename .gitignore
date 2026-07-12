@@ -24,6 +24,8 @@ build*
 /debug
 /img
 /.vscode
+!/.vscode/
+!/.vscode/tasks.json
 add_gitmodules.sh
 *.mp4
 
@@ -195,3 +197,9 @@ add_gitmodules.sh
 !/docs/appendix/reference.bib
 !/docs/appendix/authors/
 
+# Devcontainer-generated build and install trees
+/build/
+/devel/
+/install/
+/log/
+/thirdparty/*-devcontainer-build/

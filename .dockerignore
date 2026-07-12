@@ -1,0 +1,12 @@
+.git
+.github
+.vscode
+build*
+devel
+install
+log
+thirdparty/*-build
+thirdparty/*-devcontainer-build
+thirdparty/*-install
+thirdparty/ctraj/thirdparty/tiny-viewer-build
+thirdparty/ctraj/thirdparty/tiny-viewer-install

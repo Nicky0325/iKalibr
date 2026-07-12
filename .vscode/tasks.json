@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build iKalibr workspace",
+      "type": "shell",
+      "command": "${workspaceFolder}/.devcontainer/scripts/build-workspace.sh",
+      "args": ["4"],
+      "group": {"kind": "build", "isDefault": true},
+      "problemMatcher": ["$gcc"],
+      "options": {"cwd": "${workspaceFolder}"}
+    }
+  ]
+}
