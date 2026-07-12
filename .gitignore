@@ -7,6 +7,8 @@
 /thirdparty/opengv-build
 /thirdparty/opengv-install
 
+*build
+build*
 *.pdf
 *.dtmp
 *.bkp
