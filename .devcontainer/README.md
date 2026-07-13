@@ -1,27 +1,38 @@
-# iKalibr development container
+# iKalibr development containers
 
-Open this repository in VS Code and run **Dev Containers: Rebuild and Reopen in
-Container**. The image is pinned to the inspected official iKalibr image digest;
-it does not fetch source code or require GitHub SSH credentials. CTraj, Veta,
-OpenGV, UFOMap, and their nested dependencies are built from this fork.
+These images build from pinned ROS Noetic or NVIDIA CUDA base images. They do not
+use the author's `ulong2/ie_kalibr_image` image and do not require SSH keys.
+CTraj, Veta, OpenGV, UFOMap, and tiny-viewer are copied from this repository and
+compiled into `/opt/ikalibr-deps` while the image is built.
 
-The container does not compile automatically when it opens. Build everything
-with the default VS Code build task (`Ctrl+Shift+B`) or:
+The default **Dev Containers: Rebuild and Reopen in Container** command builds
+the CPU image with COLMAP 4.0.4. Reopening does not rebuild dependencies or the
+workspace. Build iKalibr on demand with `Ctrl+Shift+B` or:
 
 ```bash
 .devcontainer/scripts/build-workspace.sh 4
 source /workspaces/ikalibr_ws/devel/setup.bash
 ```
 
-The first build compiles the vendored dependencies and iKalibr. Later builds are
-incremental. Build products remain in the bind-mounted workspace.
+## Image variants
 
-X11 is forwarded from a native Linux host. Before opening a GUI, permit the
-container user to connect if your X server requires it:
+```bash
+.devcontainer/scripts/build-images.sh cpu --sfm-stack modern
+.devcontainer/scripts/build-images.sh cpu --sfm-stack legacy
+.devcontainer/scripts/build-images.sh cuda --sfm-stack modern
+.devcontainer/scripts/build-images.sh verify-all --sfm-stack modern
+```
+
+Use `.devcontainer/cuda/devcontainer.json` as the VS Code configuration for
+CUDA 12.4. The CUDA runtime requires NVIDIA Container Toolkit and a compatible
+host driver. GPU execution cannot be verified on a host without NVIDIA hardware.
+
+The modern stack installs COLMAP 4.0.4 and a `glomap mapper` compatibility shim
+that invokes `colmap global_mapper`. The legacy selection builds GLOMAP 1.0.0
+with its recursively pinned COLMAP/PoseLib sources.
+
+X11 uses `/tmp/.X11-unix`. On hosts that restrict local clients, run:
 
 ```bash
 xhost +local:docker
 ```
-
-GPU execution is not enabled by this CPU container. The official base image's
-COLMAP and GLOMAP commands are available for SfM workflows.

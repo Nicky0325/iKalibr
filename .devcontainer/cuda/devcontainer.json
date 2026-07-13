@@ -1,0 +1,12 @@
+{
+  "name": "iKalibr CUDA 12.4 (ROS Noetic)",
+  "build": { "dockerfile": "../Dockerfile", "context": "../..", "target": "cuda-dev", "args": { "BASE_STAGE": "cuda-system", "ENABLE_CUDA": "ON", "SFM_STACK": "modern", "USER_UID": "1000", "USER_GID": "1000" } },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/ikalibr_ws/src/ikalibr,type=bind,consistency=cached",
+  "workspaceFolder": "/workspaces/ikalibr_ws/src/ikalibr",
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
+  "containerEnv": { "DISPLAY": "${localEnv:DISPLAY}", "QT_X11_NO_MITSHM": "1" },
+  "mounts": ["source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"],
+  "runArgs": ["--ipc=host", "--gpus=all"],
+  "customizations": { "vscode": { "extensions": ["ms-iot.vscode-ros", "ms-vscode.cmake-tools", "ms-vscode.cpptools"] } }
+}

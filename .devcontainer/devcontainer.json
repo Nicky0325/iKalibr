@@ -1,32 +1,12 @@
 {
-  "name": "iKalibr (ROS Noetic)",
-  "build": {
-    "dockerfile": "Dockerfile",
-    "context": "..",
-    "args": {
-      "USERNAME": "vscode",
-      "USER_UID": "1000",
-      "USER_GID": "1000"
-    }
-  },
+  "name": "iKalibr CPU (ROS Noetic)",
+  "build": { "dockerfile": "Dockerfile", "context": "..", "target": "cpu-dev", "args": { "BASE_STAGE": "cpu-system", "ENABLE_CUDA": "OFF", "SFM_STACK": "modern", "USER_UID": "1000", "USER_GID": "1000" } },
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/ikalibr_ws/src/ikalibr,type=bind,consistency=cached",
   "workspaceFolder": "/workspaces/ikalibr_ws/src/ikalibr",
   "remoteUser": "vscode",
   "updateRemoteUserUID": true,
-  "containerEnv": {
-    "DISPLAY": "${localEnv:DISPLAY}",
-    "QT_X11_NO_MITSHM": "1"
-  },
+  "containerEnv": { "DISPLAY": "${localEnv:DISPLAY}", "QT_X11_NO_MITSHM": "1" },
   "mounts": ["source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"],
   "runArgs": ["--ipc=host"],
-  "customizations": {
-    "vscode": {
-      "extensions": [
-        "ms-azuretools.vscode-docker",
-        "ms-iot.vscode-ros",
-        "ms-vscode.cmake-tools",
-        "ms-vscode.cpptools"
-      ]
-    }
-  }
+  "customizations": { "vscode": { "extensions": ["ms-iot.vscode-ros", "ms-vscode.cmake-tools", "ms-vscode.cpptools"] } }
 }
