@@ -32,12 +32,25 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
-cmake_minimum_required(VERSION 3.0.2)
+cmake_minimum_required(VERSION 3.10)
 project(ikalibr)
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 
-set(USE_CMAKE_UNITY_BUILD ON CACHE STRINGS "whether use 'CMAKE_UNITY_BUILD' in building")
+set(USE_CMAKE_UNITY_BUILD ON CACHE BOOL "whether use 'CMAKE_UNITY_BUILD' in building")
 set(IKALIBR_THIRDPARTY_PREFIX "" CACHE PATH "Prefix containing prebuilt iKalibr dependencies")
 option(IKALIBR_ENABLE_NATIVE_ARCH "Enable -march=native in release builds" ON)
+option(IKALIBR_WITH_ROS "Build legacy ROS1 rosbag adapters and tools" OFF)
+set(_IKALIBR_ENGINE_DEFAULT OFF)
+if (IKALIBR_THIRDPARTY_PREFIX OR
+    (DEFINED ENV{IKALIBR_THIRDPARTY_PREFIX} AND
+     NOT "$ENV{IKALIBR_THIRDPARTY_PREFIX}" STREQUAL ""))
+    set(_IKALIBR_ENGINE_DEFAULT ON)
+endif ()
+option(IKALIBR_BUILD_CALIBRATION_ENGINE
+       "Build the full calibration engine for the ROS-free CLI" ${_IKALIBR_ENGINE_DEFAULT})
+set(IKALIBR_EXTERNAL_DATASET_ROOT "" CACHE PATH "Optional AIV5 extraction used by external CTest")
+add_definitions(-DIKALIBR_SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/ikalibr")
 
 if (${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.16" AND USE_CMAKE_UNITY_BUILD)
     set(CMAKE_UNITY_BUILD ON)
@@ -60,6 +73,213 @@ endif ()
 if (NOT DEFINED CMAKE_SUPPRESS_DEVELOPER_WARNINGS)
     set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS 1 CACHE INTERNAL "No dev warnings")
 endif ()
+
+if (NOT IKALIBR_WITH_ROS)
+    include(CTest)
+
+    find_package(Eigen3 REQUIRED)
+    find_package(OpenCV REQUIRED)
+    find_package(PCL REQUIRED COMPONENTS common io)
+    find_package(yaml-cpp REQUIRED)
+
+    add_definitions(-DPCL_NO_PRECOMPILE)
+
+    add_library(ikalibr_dataset SHARED
+            src/dataset/directory_dataset_source.cpp
+            src/dataset/preflight_validator.cpp
+            src/dataset/standalone_cli.cpp
+            src/sensor/camera.cpp
+            src/sensor/imu.cpp
+            src/sensor/lidar.cpp)
+    target_include_directories(ikalibr_dataset PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/ikalibr>
+            ${PCL_INCLUDE_DIRS})
+    target_link_libraries(ikalibr_dataset PUBLIC
+            Eigen3::Eigen
+            ${OpenCV_LIBS}
+            ${PCL_LIBRARIES}
+            yaml-cpp)
+    target_compile_features(ikalibr_dataset PUBLIC cxx_std_17)
+
+    add_executable(ikalibr_prog exe/standalone/dataset_main.cpp)
+    target_link_libraries(ikalibr_prog PRIVATE ikalibr_dataset)
+    add_executable(ikalibr_imu_intri_calib exe/standalone/dataset_main.cpp)
+    target_compile_definitions(ikalibr_imu_intri_calib PRIVATE IKALIBR_IMU_INTRINSIC_CLI=1)
+    target_link_libraries(ikalibr_imu_intri_calib PRIVATE ikalibr_dataset)
+    set_target_properties(ikalibr_prog ikalibr_imu_intri_calib PROPERTIES
+            INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+
+    set(IKALIBR_DATASET_WITH_CEREAL OFF)
+
+    if (BUILD_TESTING)
+        add_executable(ikalibr_dataset_tests tests/test_dataset_source.cpp)
+        target_link_libraries(ikalibr_dataset_tests PRIVATE ikalibr_dataset)
+        add_test(NAME dataset_source COMMAND ikalibr_dataset_tests)
+        if (UNIX AND NOT APPLE)
+            add_test(NAME standalone_no_ros_linkage
+                     COMMAND ${CMAKE_COMMAND}
+                             -DBINARIES=$<TARGET_FILE:ikalibr_prog>\;$<TARGET_FILE:ikalibr_imu_intri_calib>
+                             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_no_ros_linkage.cmake)
+        endif ()
+        if (IKALIBR_EXTERNAL_DATASET_ROOT)
+            add_executable(ikalibr_external_dataset_tests tests/test_external_dataset.cpp)
+            target_link_libraries(ikalibr_external_dataset_tests PRIVATE ikalibr_dataset)
+            add_test(NAME external_dataset
+                     COMMAND ikalibr_external_dataset_tests
+                             ${IKALIBR_EXTERNAL_DATASET_ROOT}
+                             ${CMAKE_CURRENT_SOURCE_DIR}/config/datasets/aiv5-uturn)
+        endif ()
+    endif ()
+
+    if (IKALIBR_BUILD_CALIBRATION_ENGINE)
+        if (NOT IKALIBR_THIRDPARTY_PREFIX AND
+            DEFINED ENV{IKALIBR_THIRDPARTY_PREFIX} AND
+            NOT "$ENV{IKALIBR_THIRDPARTY_PREFIX}" STREQUAL "")
+            set(IKALIBR_THIRDPARTY_PREFIX "$ENV{IKALIBR_THIRDPARTY_PREFIX}")
+        endif ()
+        if (IKALIBR_THIRDPARTY_PREFIX)
+            list(INSERT CMAKE_PREFIX_PATH 0 "${IKALIBR_THIRDPARTY_PREFIX}")
+            set(tiny-viewer_DIR ${IKALIBR_THIRDPARTY_PREFIX}/lib/cmake/tiny-viewer)
+            set(ctraj_DIR ${IKALIBR_THIRDPARTY_PREFIX}/lib/cmake/ctraj)
+            set(ufomap_DIR ${IKALIBR_THIRDPARTY_PREFIX}/lib/cmake/ufomap)
+            set(ufomap_INCLUDE_DIR ${IKALIBR_THIRDPARTY_PREFIX}/include)
+            set(veta_DIR ${IKALIBR_THIRDPARTY_PREFIX}/lib/cmake/veta)
+            set(opengv_DIR ${IKALIBR_THIRDPARTY_PREFIX}/lib/cmake/opengv-1.0)
+        endif ()
+        find_package(tiny-viewer REQUIRED)
+        find_package(ctraj REQUIRED)
+        find_package(ufomap REQUIRED)
+        find_package(veta REQUIRED)
+        find_package(opengv REQUIRED)
+        find_package(magic_enum REQUIRED)
+        find_path(IKALIBR_CEREAL_INCLUDE_DIR cereal/cereal.hpp)
+        if (NOT IKALIBR_CEREAL_INCLUDE_DIR)
+            message(FATAL_ERROR
+                    "IKALIBR_BUILD_CALIBRATION_ENGINE requires cereal/cereal.hpp")
+        endif ()
+        if (NOT TARGET cereal::cereal)
+            add_library(cereal::cereal INTERFACE IMPORTED)
+            set_target_properties(cereal::cereal PROPERTIES
+                    INTERFACE_INCLUDE_DIRECTORIES "${IKALIBR_CEREAL_INCLUDE_DIR}")
+        endif ()
+        find_package(OpenMP)
+        find_package(PCL REQUIRED)
+
+        set(IKALIBR_DATASET_WITH_CEREAL ON)
+        target_compile_definitions(ikalibr_dataset PUBLIC IKALIBR_WITH_CEREAL=1)
+        target_link_libraries(ikalibr_dataset PUBLIC cereal::cereal)
+
+        file(GLOB IKALIBR_ENGINE_UTIL_SRC src/util/*.cpp)
+        file(GLOB IKALIBR_ENGINE_CONFIG_SRC src/config/*.cpp)
+        file(GLOB IKALIBR_ENGINE_FACTOR_SRC src/factor/*.cpp)
+        file(GLOB IKALIBR_ENGINE_VIEWER_SRC src/viewer/*.cpp)
+        file(GLOB IKALIBR_ENGINE_CORE_SRC src/core/*.cpp)
+        file(GLOB IKALIBR_ENGINE_CALIB_SRC src/calib/*.cpp)
+        file(GLOB IKALIBR_ENGINE_SOLVER_SRC src/solver/*.cpp)
+        set(IKALIBR_ENGINE_SENSOR_SRC
+                src/sensor/event.cpp
+                src/sensor/radar.cpp
+                src/sensor/rgbd.cpp
+                src/sensor/sensor_model.cpp)
+
+        add_library(ikalibr_engine STATIC
+                ${IKALIBR_ENGINE_UTIL_SRC}
+                ${IKALIBR_ENGINE_SENSOR_SRC}
+                ${IKALIBR_ENGINE_CONFIG_SRC}
+                ${IKALIBR_ENGINE_FACTOR_SRC}
+                ${IKALIBR_ENGINE_VIEWER_SRC}
+                ${IKALIBR_ENGINE_CORE_SRC}
+                ${IKALIBR_ENGINE_CALIB_SRC}
+                ${IKALIBR_ENGINE_SOLVER_SRC})
+        set_target_properties(ikalibr_engine PROPERTIES UNITY_BUILD OFF)
+        target_compile_definitions(ikalibr_engine PUBLIC
+                MAGIC_ENUM_RANGE_MIN=0
+                MAGIC_ENUM_RANGE_MAX=1023)
+        target_include_directories(ikalibr_engine PUBLIC
+                ${CMAKE_CURRENT_SOURCE_DIR}/include
+                ${ufomap_INCLUDE_DIR}
+                ${PCL_INCLUDE_DIRS})
+        target_compile_features(ikalibr_engine PUBLIC cxx_std_17)
+        target_link_libraries(ikalibr_engine PUBLIC
+                ikalibr_dataset
+                ctraj
+                veta
+                UFO::Map
+                opengv
+                ${OpenCV_LIBS}
+                ${PCL_LIBRARIES}
+                ${YAML_CPP_LIBRARIES})
+        if (OpenMP_CXX_FOUND)
+            target_link_libraries(ikalibr_engine PUBLIC OpenMP::OpenMP_CXX)
+        endif ()
+
+        foreach (target ikalibr_prog ikalibr_imu_intri_calib)
+            target_sources(${target} PRIVATE
+                    src/dataset/calibration_runner.cpp
+                    src/nofree/imu_intri_calib.cpp)
+            target_compile_definitions(${target} PRIVATE IKALIBR_CALIBRATION_ENGINE=1)
+            target_link_libraries(${target} PRIVATE
+                    ikalibr_engine
+                    ${YAML_CPP_LIBRARIES})
+        endforeach ()
+        if (BUILD_TESTING)
+            add_test(NAME calibration_engine_help COMMAND ikalibr_prog --help)
+        endif ()
+    endif ()
+
+    install(TARGETS ikalibr_dataset
+            EXPORT iKalibrDatasetTargets
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+    install(TARGETS ikalibr_prog ikalibr_imu_intri_calib
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+            )
+    configure_package_config_file(
+            cmake/ikalibr-config.cmake.in
+            ${CMAKE_CURRENT_BINARY_DIR}/ikalibr-config.cmake
+            INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ikalibr)
+    write_basic_package_version_file(
+            ${CMAKE_CURRENT_BINARY_DIR}/ikalibr-config-version.cmake
+            VERSION 1.0.0
+            COMPATIBILITY SameMajorVersion)
+    install(EXPORT iKalibrDatasetTargets
+            FILE iKalibrDatasetTargets.cmake
+            NAMESPACE iKalibr::
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ikalibr)
+    install(FILES
+            ${CMAKE_CURRENT_BINARY_DIR}/ikalibr-config.cmake
+            ${CMAKE_CURRENT_BINARY_DIR}/ikalibr-config-version.cmake
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ikalibr)
+    install(FILES
+            include/dataset/dataset_source.h
+            include/dataset/directory_dataset_source.h
+            include/dataset/preflight_validator.h
+            include/dataset/standalone_cli.h
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ikalibr/dataset)
+    install(FILES
+            include/sensor/camera.h
+            include/sensor/imu.h
+            include/sensor/lidar.h
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ikalibr/sensor)
+    install(FILES include/util/cloud_define.hpp
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ikalibr/util)
+    install(DIRECTORY config/datasets/
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/ikalibr/datasets
+            FILES_MATCHING PATTERN "*.yaml" PATTERN "*.yml")
+    install(FILES
+            config/imu-intri.yaml
+            config/cam-intri-pinhole-brown.yaml
+            config/cam-intri-pinhole-fisheye.yaml
+            config/spat-temp-priori.yaml
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/ikalibr)
+    install(FILES model/ikalibr.obj
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/ikalibr/model)
+
+    return()
+endif ()
+
+add_definitions(-DIKALIBR_WITH_ROS=1)
 
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
@@ -179,7 +399,7 @@ generate_messages(
 ###########
 
 if (IKALIBR_THIRDPARTY_PREFIX)
-    list(PREPEND CMAKE_PREFIX_PATH "${IKALIBR_THIRDPARTY_PREFIX}")
+    list(INSERT CMAKE_PREFIX_PATH 0 "${IKALIBR_THIRDPARTY_PREFIX}")
     set(tiny-viewer_DIR ${IKALIBR_THIRDPARTY_PREFIX}/lib/cmake/tiny-viewer)
     set(ctraj_DIR ${IKALIBR_THIRDPARTY_PREFIX}/lib/cmake/ctraj)
     set(ufomap_DIR ${IKALIBR_THIRDPARTY_PREFIX}/lib/cmake/ufomap)
@@ -226,6 +446,9 @@ aux_source_directory(${CMAKE_CURRENT_SOURCE_DIR}/src/config CONFIG_SRC_FILES)
 aux_source_directory(${CMAKE_CURRENT_SOURCE_DIR}/src/viewer VIEWER_SRC_FILES)
 aux_source_directory(${CMAKE_CURRENT_SOURCE_DIR}/src/util UTIL_SRC_FILES)
 aux_source_directory(${CMAKE_CURRENT_SOURCE_DIR}/src/factor FACTOR_SRC_FILES)
+aux_source_directory(${CMAKE_CURRENT_SOURCE_DIR}/src/dataset DATASET_SRC_FILES)
+list(REMOVE_ITEM DATASET_SRC_FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/dataset/calibration_runner.cpp)
 
 
 ## Specify additional locations of header files
@@ -261,6 +484,7 @@ add_library(
         ${PROJECT_NAME}_sensor SHARED
         # source files
         ${SENSOR_SRC_FILES}
+        ${DATASET_SRC_FILES}
 )
 
 target_include_directories(
@@ -276,6 +500,14 @@ target_link_libraries(
         # thirdparty
         ctraj
         veta
+        ${OpenCV_LIBS}
+        ${PCL_LIBRARIES}
+        ${YAML_CPP_LIBRARIES}
+)
+add_dependencies(
+        ${PROJECT_NAME}_sensor
+        ${${PROJECT_NAME}_EXPORTED_TARGETS}
+        ${catkin_EXPORTED_TARGETS}
 )
 
 #####################
@@ -576,6 +808,7 @@ target_link_libraries(
         ${PROJECT_NAME}_learn PRIVATE
 
         # iKalibr libraries
+        ${PROJECT_NAME}_config
         ${PROJECT_NAME}_util
 
         # thirdparty

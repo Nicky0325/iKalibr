@@ -1,0 +1,4 @@
+schema_version: 1
+dataset_manifest: dataset.yaml
+workflow: SFM_FREE_MULTI_CAMERA_IMU
+sensors: {imus: [imu], cameras: [cam_fcf], lidars: []}

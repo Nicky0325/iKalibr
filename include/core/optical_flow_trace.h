@@ -38,7 +38,7 @@
 #include "util/utils.h"
 #include "opencv4/opencv2/core.hpp"
 #include "veta/camera/pinhole.h"
-#include "sensor/camera_data_loader.h"
+#include "sensor/camera.h"
 
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);

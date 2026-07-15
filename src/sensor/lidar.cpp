@@ -38,10 +38,6 @@
 
 #include "sensor/lidar.h"
 
-namespace {
-bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
-}
-
 namespace ns_ikalibr {
 
 LiDARFrame::LiDARFrame(double timestamp, IKalibrPointCloud::Ptr scan)

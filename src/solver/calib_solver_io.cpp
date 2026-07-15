@@ -50,6 +50,9 @@
 #include "viewer/visual_lidar_covisibility.h"
 #include "viewer/visual_lin_vel_drawer.h"
 #include "core/visual_distortion.h"
+#include "pcl/io/pcd_io.h"
+
+#include <filesystem>
 
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);

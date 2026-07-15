@@ -44,13 +44,12 @@
 #include "opencv2/highgui.hpp"
 #include "opencv2/imgproc.hpp"
 #include "pangolin/display/display.h"
-#include "ros/package.h"
-#include "sensor/camera_data_loader.h"
 #include "solver/calib_solver.h"
 #include "spdlog/sinks/basic_file_sink.h"
 #include "util/tqdm.h"
 #include "util/utils_tpl.hpp"
 #include "viewer/viewer.h"
+#include "sensor/sensor_model.h"
 #include "core/haste_data_io.h"
 #include "core/event_preprocessing.h"
 
@@ -113,7 +112,7 @@ CalibSolver::CalibSolver(CalibDataManager::Ptr calibDataManager,
 
     // create viewer
     _viewer = Viewer::Create(_parMagr, _splines);
-    auto modelPath = ros::package::getPath("ikalibr") + "/model/ikalibr.obj";
+    auto modelPath = Configor::DataStream::PkgPath + "/model/ikalibr.obj";
     _viewer->FillEmptyViews(modelPath);
 
     // pass the 'CeresViewerCallBack' to ceres option so that update the viewer after every

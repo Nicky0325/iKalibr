@@ -35,15 +35,12 @@
 #ifndef IKALIBR_CLOUD_DEFINE_HPP
 #define IKALIBR_CLOUD_DEFINE_HPP
 
-#include "pcl_ros/point_cloud.h"
 #include "pcl/pcl_macros.h"
 #include "pcl/point_cloud.h"
 #include "pcl/point_types.h"
-#include "util/utils.h"
 
-namespace {
-bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
-}
+#include <cmath>
+#include <cstdint>
 
 // clang-format off
 
@@ -70,6 +67,7 @@ POINT_CLOUD_REGISTER_POINT_STRUCT(PointXYZIRT,
 struct EIGEN_ALIGN16 PointXYZT {
     PCL_ADD_POINT4D;              // quad-word XYZ
     double timestamp;             // laser timestamp
+    std::uint16_t ring{};         // original laser ring, when supplied
     PCL_MAKE_ALIGNED_OPERATOR_NEW // ensure proper alignment
 };
 
@@ -77,7 +75,8 @@ POINT_CLOUD_REGISTER_POINT_STRUCT(PointXYZT,
                                  (float, x, x)
                                  (float, y, y)
                                  (float, z, z)
-                                 (double, timestamp, timestamp))
+                                 (double, timestamp, timestamp)
+                                 (std::uint16_t, ring, ring))
 
 struct EIGEN_ALIGN16 PointXYZIT {
     PCL_ADD_POINT4D;              // quad-word XYZ

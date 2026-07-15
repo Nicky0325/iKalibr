@@ -52,7 +52,9 @@ std::vector<Vector2d.
  */
 #include "veta/type_def.hpp"
 #include "magic_enum.hpp"
+#ifdef IKALIBR_WITH_ROS
 #include "ros/ros.h"
+#endif
 #include "ctraj/utils/sophus_utils.hpp"
 #include "spdlog/fmt/fmt.h"
 #include "opencv2/core.hpp"
@@ -79,8 +81,10 @@ Type LagrangePolynomialTripleMidFOD(const std::array<Type, 3> &xData,
 template <class Type>
 Type LagrangePolynomialTripleMidFOD(const std::array<std::pair<Type, Type>, 3> &data);
 
+#ifdef IKALIBR_WITH_ROS
 template <class Type>
 Type GetParamFromROS(const std::string &param);
+#endif
 
 std::string UpperString(std::string s);
 

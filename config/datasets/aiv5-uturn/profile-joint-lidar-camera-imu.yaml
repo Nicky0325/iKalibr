@@ -1,0 +1,11 @@
+schema_version: 1
+dataset_manifest: dataset.yaml
+workflow: JOINT_LIDAR_CAMERA_IMU
+sensors:
+  imus: [imu]
+  cameras: [cam_fcf]
+  lidars: [lidar_fll_at128, lidar_frf_at128, lidar_brr_at128, lidar_blb_at128, lidar_fr_xt32, lidar_bl_xt32]
+solver:
+  calibration_config: engine-joint.yaml
+  output_path: output/joint-lidar-camera-imu
+  use_evaluation_extrinsics_as_priors: false

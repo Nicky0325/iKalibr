@@ -51,7 +51,7 @@ RGBDFrame::RGBDFrame(double timestamp,
                      const cv::Mat& greyImg,
                      const cv::Mat& colorImg,
                      cv::Mat depthImg,
-                     ns_veta::IndexT id)
+                     std::uint64_t id)
     : CameraFrame(timestamp, greyImg, colorImg, id),
       _depthImg(std::move(depthImg)) {
     if (!greyImg.empty() && !depthImg.empty() && greyImg.size() != depthImg.size()) {
@@ -71,7 +71,7 @@ RGBDFrame::Ptr RGBDFrame::Create(double timestamp,
                                  const cv::Mat& greyImg,
                                  const cv::Mat& colorImg,
                                  const cv::Mat& depthImg,
-                                 ns_veta::IndexT id) {
+                                 std::uint64_t id) {
     return std::make_shared<RGBDFrame>(timestamp, greyImg, colorImg, depthImg, id);
 }
 
@@ -220,12 +220,12 @@ IKalibrPointCloud::Ptr RGBDFrame::CreatePointCloud(
 // DepthFrame
 // ----------
 
-DepthFrame::DepthFrame(double timestamp, cv::Mat depthImg, ns_veta::IndexT id)
+DepthFrame::DepthFrame(double timestamp, cv::Mat depthImg, std::uint64_t id)
     : _timestamp(timestamp),
       _depthImg(std::move(depthImg)),
       _id(id) {}
 
-DepthFrame::Ptr DepthFrame::Create(double timestamp, const cv::Mat& depthImg, ns_veta::IndexT id) {
+DepthFrame::Ptr DepthFrame::Create(double timestamp, const cv::Mat& depthImg, std::uint64_t id) {
     return std::make_shared<DepthFrame>(timestamp, depthImg, id);
 }
 
@@ -240,9 +240,9 @@ std::ostream& operator<<(std::ostream& os, const DepthFrame& frame) {
 
 void DepthFrame::ReleaseMat() { _depthImg.release(); }
 
-ns_veta::IndexT DepthFrame::GetId() const { return _id; }
+std::uint64_t DepthFrame::GetId() const { return _id; }
 
-void DepthFrame::SetId(ns_veta::IndexT id) { _id = id; }
+void DepthFrame::SetId(std::uint64_t id) { _id = id; }
 
 cv::Mat& DepthFrame::GetDepthImage() { return _depthImg; }
 

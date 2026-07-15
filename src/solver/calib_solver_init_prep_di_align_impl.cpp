@@ -45,6 +45,7 @@
 #include "tiny-viewer/object/camera.h"
 #include "util/tqdm.h"
 #include "viewer/viewer.h"
+#include "sensor/sensor_model.h"
 
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);

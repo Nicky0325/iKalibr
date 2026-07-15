@@ -35,6 +35,7 @@
 #include "core/optical_flow_trace.h"
 #include "sensor/camera.h"
 #include "sensor/rgbd.h"
+#include "core/visual_distortion.h"
 #include "opencv2/imgproc.hpp"
 #include "calib/calib_param_manager.h"
 #include "factor/data_correspondence.h"

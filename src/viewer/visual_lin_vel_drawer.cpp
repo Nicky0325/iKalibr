@@ -37,6 +37,7 @@
 #include "opencv2/imgproc.hpp"
 #include "sensor/rgbd.h"
 #include "factor/data_correspondence.h"
+#include "core/visual_distortion.h"
 
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);

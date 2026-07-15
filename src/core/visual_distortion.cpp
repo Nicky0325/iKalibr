@@ -28,7 +28,10 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 #include "core/visual_distortion.h"
-#include "veta/camera/pinhole.h"
+#include "util/status.hpp"
+#include "opencv2/calib3d.hpp"
+#include "veta/camera/pinhole_brown.h"
+#include "veta/camera/pinhole_fisheye.h"
 
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);

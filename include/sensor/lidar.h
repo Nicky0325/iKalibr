@@ -35,13 +35,10 @@
 #ifndef IKALIBR_LIDAR_H
 #define IKALIBR_LIDAR_H
 
-#include "util/utils.h"
 #include "util/cloud_define.hpp"
-#include "ctraj/utils/macros.hpp"
 
-namespace {
-bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
-}
+#include <memory>
+#include <ostream>
 
 namespace ns_ikalibr {
 
@@ -57,12 +54,12 @@ private:
 
 public:
     // constructor
-    explicit LiDARFrame(double timestamp = INVALID_TIME_STAMP,
+    explicit LiDARFrame(double timestamp = -1.0,
                         IKalibrPointCloud::Ptr scan = boost::make_shared<IKalibrPointCloud>());
 
     // creator
     static LiDARFrame::Ptr Create(
-        double timestamp = INVALID_TIME_STAMP,
+        double timestamp = -1.0,
         const IKalibrPointCloud::Ptr &scan = boost::make_shared<IKalibrPointCloud>());
 
     // access

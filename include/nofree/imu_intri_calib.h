@@ -39,6 +39,7 @@
 #include "sensor/imu_intrinsic.hpp"
 #include "cereal/types/utility.hpp"
 #include "util/status.hpp"
+#include "dataset/preflight_validator.h"
 
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
@@ -122,11 +123,25 @@ protected:
     std::vector<std::list<IMUFrame::Ptr>> data;
     std::vector<Eigen::Vector3d> gravity;
     IMUIntrinsics intrinsics;
+    DatasetSource::Ptr datasetSource;
+    std::vector<StaticInterval> datasetIntervals;
 
 public:
     explicit IMUIntriCalibSolver(Configor configor);
 
+    IMUIntriCalibSolver(DatasetSource::Ptr source,
+                        std::string imu,
+                        std::vector<StaticInterval> intervals,
+                        double gravityNorm,
+                        std::string outputPath = {});
+
     static Ptr Create(const Configor &configor);
+
+    static Ptr Create(DatasetSource::Ptr source,
+                      const std::string &imu,
+                      const std::vector<StaticInterval> &intervals,
+                      double gravityNorm,
+                      const std::string &outputPath = {});
 
     void Process();
 

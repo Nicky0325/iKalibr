@@ -34,6 +34,7 @@
 
 #include "calib/calib_data_manager.h"
 #include "core/optical_flow_trace.h"
+#ifdef IKALIBR_WITH_ROS
 #include "rosbag/view.h"
 #include "sensor/camera_data_loader.h"
 #include "sensor/depth_data_loader.h"
@@ -41,8 +42,11 @@
 #include "sensor/imu_data_loader.h"
 #include "sensor/lidar_data_loader.h"
 #include "sensor/radar_data_loader.h"
+#endif
 #include "spdlog/spdlog.h"
 #include "util/tqdm.h"
+
+#include <filesystem>
 
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
@@ -54,11 +58,22 @@ namespace ns_ikalibr {
 // CalibDataManager
 // ----------------
 
-CalibDataManager::CalibDataManager() = default;
+CalibDataManager::CalibDataManager(DatasetSource::Ptr datasetSource)
+    : _datasetSource(std::move(datasetSource)) {}
 
-CalibDataManager::Ptr CalibDataManager::Create() { return std::make_shared<CalibDataManager>(); }
+CalibDataManager::Ptr CalibDataManager::Create(DatasetSource::Ptr datasetSource) {
+    return std::make_shared<CalibDataManager>(std::move(datasetSource));
+}
 
 void CalibDataManager::LoadCalibData() {
+    if (_datasetSource) {
+        LoadDatasetSource();
+        return;
+    }
+#ifndef IKALIBR_WITH_ROS
+    throw Status(Status::CRITICAL,
+                 "no file-native DatasetSource was supplied and ROSBAG support is disabled");
+#else
     spdlog::info("loading calibration data...");
 
     // open the ros bag
@@ -373,6 +388,66 @@ void CalibDataManager::LoadCalibData() {
                          "information and treat it an optical camera, and perform "
                          "'LIN_POS_SPLINE'-based calibration.",
                          topic, freq);
+        }
+    }
+#endif
+}
+
+void CalibDataManager::LoadDatasetSource() {
+    spdlog::info("loading calibration data from file-native dataset source...");
+    std::vector<std::string> selected;
+    for (const auto &[topic, _] : Configor::DataStream::IMUTopics) selected.push_back(topic);
+    for (const auto &[topic, _] : Configor::DataStream::LiDARTopics) selected.push_back(topic);
+    for (const auto &[topic, _] : Configor::DataStream::CameraTopics) selected.push_back(topic);
+    if (selected.empty()) {
+        throw Status(Status::CRITICAL,
+                     "workflow calibration config selects no file-native IMU, camera, or LiDAR");
+    }
+
+    double sourceBegin = std::numeric_limits<double>::infinity();
+    double sourceEnd = -std::numeric_limits<double>::infinity();
+    for (const auto &topic : selected) {
+        const auto iterator = _datasetSource->Metadata().find(topic);
+        if (iterator == _datasetSource->Metadata().end()) {
+            throw Status(Status::CRITICAL,
+                         "workflow sensor '{}' is not declared by the dataset manifest", topic);
+        }
+        sourceBegin = std::min(sourceBegin, iterator->second.time_range.begin);
+        sourceEnd = std::max(sourceEnd, iterator->second.time_range.end);
+    }
+    _rawStartTimestamp = sourceBegin;
+    if (Configor::DataStream::BeginTime > 0.0) {
+        _rawStartTimestamp = std::min(sourceEnd, sourceBegin + Configor::DataStream::BeginTime);
+    }
+    _rawEndTimestamp = sourceEnd;
+    if (Configor::DataStream::Duration > 0.0) {
+        _rawEndTimestamp =
+            std::min(sourceEnd, _rawStartTimestamp + Configor::DataStream::Duration);
+    }
+    const TimeRange range{_rawStartTimestamp, _rawEndTimestamp};
+    for (const auto &[topic, _] : Configor::DataStream::IMUTopics) {
+        _imuMes[topic] = _datasetSource->ReadIMU(topic, range);
+        CheckTopicExists(topic, _imuMes);
+    }
+    for (const auto &[topic, _] : Configor::DataStream::LiDARTopics) {
+        _lidarMes[topic] = _datasetSource->ReadLiDAR(topic, range);
+        CheckTopicExists(topic, _lidarMes);
+    }
+    for (const auto &[topic, _] : Configor::DataStream::CameraTopics) {
+        _camMes[topic] = _datasetSource->ReadCamera(topic, range);
+        CheckTopicExists(topic, _camMes);
+    }
+    OutputDataStatus();
+    AdjustCalibDataSequence();
+    AlignTimestamp();
+
+    for (const auto &[topic, _] : Configor::DataStream::VelCameraTopics()) {
+        const auto frequency = GetCameraAvgFrequency(topic);
+        if (frequency < 29.0) {
+            throw Status(Status::WARNING,
+                         "Sampling frequency of vel camera '{}' ({:.3f} Hz) is below the existing "
+                         "30 Hz requirement; use LIN_POS_SPLINE or a higher-rate capture",
+                         topic, frequency);
         }
     }
 }
@@ -745,6 +820,7 @@ void CalibDataManager::OutputDataStatus() const {
     spdlog::info("calib start time: '{:+010.5f}' (s), calib end time: '{:+010.5f}' (s)\n",
                  GetCalibStartTimestamp(), GetCalibEndTimestamp());
 }
+#ifdef IKALIBR_WITH_ROS
 std::uint32_t CalibDataManager::MessageNumInTopic(const rosbag::Bag *bag,
                                                   const std::string &topic,
                                                   const ros::Time &begTime,
@@ -753,6 +829,7 @@ std::uint32_t CalibDataManager::MessageNumInTopic(const rosbag::Bag *bag,
     view.addQuery(*bag, rosbag::TopicQuery({topic}), begTime, endTime);
     return view.size();
 }
+#endif
 
 // -----------
 // time access
