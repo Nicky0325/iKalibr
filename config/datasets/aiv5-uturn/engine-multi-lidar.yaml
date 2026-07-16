@@ -1,0 +1,37 @@
+Configor:
+  DataStream:
+    IMUTopics:
+      - key: imu
+        value: {Type: SENSOR_IMU, Intrinsics: ../../imu-intri.yaml, AcceWeight: 17.68, GyroWeight: 57.66}
+    RadarTopics: []
+    LiDARTopics:
+      - {key: lidar_fll_at128, value: {Type: PANDAR_XT_POINTS, Weight: 50.0}}
+      - {key: lidar_frf_at128, value: {Type: PANDAR_XT_POINTS, Weight: 50.0}}
+      - {key: lidar_brr_at128, value: {Type: PANDAR_XT_POINTS, Weight: 50.0}}
+      - {key: lidar_blb_at128, value: {Type: PANDAR_XT_POINTS, Weight: 50.0}}
+      - {key: lidar_fr_xt32, value: {Type: PANDAR_XT_POINTS, Weight: 50.0}}
+      - {key: lidar_bl_xt32, value: {Type: PANDAR_XT_POINTS, Weight: 50.0}}
+    CameraTopics: []
+    RGBDTopics: []
+    ReferIMU: imu
+    BagPath: ""
+    BeginTime: -1.0
+    Duration: -1.0
+    OutputPath: output
+  Prior:
+    SpatTempPrioriPath: ""
+    GravityNorm: 9.80665
+    OptTemporalParams: true
+    TimeOffsetPadding: 0.10
+    ReadoutTimePadding: 0.01
+    MapDownSample: 0.05
+    KnotTimeDist: {SO3Spline: 0.05, ScaleSpline: 0.05}
+    NDTLiDAROdometer: {Resolution: 1.0, KeyFrameDownSample: 0.1}
+    LiDARDataAssociate: {PointToSurfelMax: 0.1, PlanarityMin: 0.6}
+  Preference:
+    UseCudaInSolving: false
+    Outputs: []
+    OutputDataFormat: YAML
+    ThreadsToUse: -1
+    SplineScaleInViewer: 3.0
+    CoordSScaleInViewer: 0.3

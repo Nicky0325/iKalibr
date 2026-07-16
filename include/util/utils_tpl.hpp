@@ -89,6 +89,7 @@ Type LagrangePolynomialTripleMidFOD(const std::array<std::pair<Type, Type>, 3> &
     return LagrangePolynomialTripleMidFOD(xData, yData);
 }
 
+#ifdef IKALIBR_WITH_ROS
 template <class Type>
 Type GetParamFromROS(const std::string &param) {
     Type par;
@@ -97,6 +98,7 @@ Type GetParamFromROS(const std::string &param) {
     }
     return par;
 }
+#endif
 
 template <class EnumType>
 bool IsOptionWith(EnumType desired, EnumType current) {

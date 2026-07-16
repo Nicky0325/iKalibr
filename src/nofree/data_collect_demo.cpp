@@ -36,7 +36,6 @@
 #include "tiny-viewer/core/multi_viewer.h"
 #include "tiny-viewer/object/imu.h"
 #include "tiny-viewer/entity/line.h"
-#include "ros/package.h"
 #include "filesystem"
 #include "spdlog/spdlog.h"
 
@@ -55,7 +54,7 @@ void DataCollectionMotionDemo::Run(const std::array<std::vector<ns_viewer::Posef
     ns_viewer::MultiViewer viewer(config);
     viewer.RunInMultiThread();
     viewer.WaitForActive(-1.0);
-    auto modelPath = ros::package::getPath("ikalibr") + "/model/ikalibr.obj";
+    auto modelPath = Configor::DataStream::PkgPath + "/model/ikalibr.obj";
     if (std::filesystem::exists(modelPath)) {
         viewer.AddObjEntity(modelPath, "GLOBAL");
         viewer.AddObjEntity(modelPath, "FOLLOW");

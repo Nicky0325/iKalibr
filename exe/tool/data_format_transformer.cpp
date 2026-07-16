@@ -44,6 +44,8 @@
 #include "cereal/types/list.hpp"
 #include "spdlog/fmt/bundled/color.h"
 
+#include <filesystem>
+
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
 }

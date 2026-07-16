@@ -359,7 +359,8 @@ public:
 
     // load configure information from file
     static bool LoadConfigure(const std::string &filename,
-                              CerealArchiveType::Enum archiveType = CerealArchiveType::Enum::YAML);
+                              CerealArchiveType::Enum archiveType = CerealArchiveType::Enum::YAML,
+                              bool validate_legacy_io = true);
 
     // save configure information to file
     bool SaveConfigure(const std::string &filename,
@@ -384,7 +385,7 @@ public:
 
 protected:
     // check the input configure
-    static void CheckConfigure();
+    static void CheckConfigure(bool validate_legacy_io = true);
 
 public:
     template <class Archive>

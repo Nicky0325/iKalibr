@@ -35,15 +35,66 @@
 #ifndef IKALIBR_IMU_H
 #define IKALIBR_IMU_H
 
-#include "util/utils.h"
-#include "ctraj/core/imu.h"
+#include <Eigen/Core>
+#if defined(IKALIBR_WITH_CEREAL) || defined(IKALIBR_WITH_ROS)
+#include <cereal/cereal.hpp>
+#endif
 
-namespace {
-bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
-}
+#include <memory>
+#include <ostream>
+#include <string>
 
 namespace ns_ikalibr {
-using IMUFrame = ns_ctraj::IMUFrame;
+class IMUFrame {
+public:
+    using Ptr = std::shared_ptr<IMUFrame>;
+
+    explicit IMUFrame(double timestamp = -1.0,
+                      Eigen::Vector3d gyro = Eigen::Vector3d::Zero(),
+                      Eigen::Vector3d acce = Eigen::Vector3d::Zero());
+
+    static Ptr Create(double timestamp = -1.0,
+                      const Eigen::Vector3d &gyro = Eigen::Vector3d::Zero(),
+                      const Eigen::Vector3d &acce = Eigen::Vector3d::Zero());
+
+    [[nodiscard]] double GetTimestamp() const;
+    [[nodiscard]] const Eigen::Vector3d &GetGyro() const;
+    [[nodiscard]] const Eigen::Vector3d &GetAcce() const;
+    void SetTimestamp(double timestamp);
+
+    friend std::ostream &operator<<(std::ostream &os, const IMUFrame &frame);
+
+    EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+
+#if defined(IKALIBR_WITH_CEREAL) || defined(IKALIBR_WITH_ROS)
+    template <class Archive>
+    void serialize(Archive &archive) {
+        Vector3Archive acce{_acce};
+        Vector3Archive gyro{_gyro};
+        archive(cereal::make_nvp("timestamp", _timestamp),
+                cereal::make_nvp("linear_acce", acce),
+                cereal::make_nvp("angular_velo", gyro));
+    }
+#endif
+
+private:
+#if defined(IKALIBR_WITH_CEREAL) || defined(IKALIBR_WITH_ROS)
+    struct Vector3Archive {
+        Eigen::Vector3d &value;
+
+        template <class Archive>
+        void serialize(Archive &archive) {
+            archive(cereal::make_nvp("r0c0", value.x()),
+                    cereal::make_nvp("r1c0", value.y()),
+                    cereal::make_nvp("r2c0", value.z()));
+        }
+    };
+#endif
+
+    double _timestamp;
+    Eigen::Vector3d _gyro;
+    Eigen::Vector3d _acce;
+};
 }
 
 #endif  // IKALIBR_IMU_H

@@ -35,13 +35,12 @@
 #ifndef IKALIBR_CAMERA_H
 #define IKALIBR_CAMERA_H
 
-#include "util/utils.h"
-#include "ctraj/utils/macros.hpp"
 #include "opencv4/opencv2/core.hpp"
 
-namespace {
-bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
-}
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <ostream>
 
 namespace ns_ikalibr {
 
@@ -52,20 +51,20 @@ public:
 protected:
     double _timestamp;
     cv::Mat _greyImg, _colorImg;
-    ns_veta::IndexT _id;
+    std::uint64_t _id;
 
 public:
     // constructor
-    explicit CameraFrame(double timestamp = INVALID_TIME_STAMP,
+    explicit CameraFrame(double timestamp = -1.0,
                          cv::Mat greyImg = cv::Mat(),
                          cv::Mat colorImg = cv::Mat(),
-                         ns_veta::IndexT id = ns_veta::UndefinedIndexT);
+                         std::uint64_t id = std::numeric_limits<std::uint64_t>::max());
 
     // creator
-    static CameraFrame::Ptr Create(double timestamp = INVALID_TIME_STAMP,
+    static CameraFrame::Ptr Create(double timestamp = -1.0,
                                    const cv::Mat &greyImg = cv::Mat(),
                                    const cv::Mat &colorImg = cv::Mat(),
-                                   ns_veta::IndexT id = ns_veta::UndefinedIndexT);
+                                   std::uint64_t id = std::numeric_limits<std::uint64_t>::max());
 
     cv::Mat &GetImage();
 
@@ -78,9 +77,9 @@ public:
 
     void SetTimestamp(double timestamp);
 
-    [[nodiscard]] ns_veta::IndexT GetId() const;
+    [[nodiscard]] std::uint64_t GetId() const;
 
-    void SetId(ns_veta::IndexT id);
+    void SetId(std::uint64_t id);
 
     friend std::ostream &operator<<(std::ostream &os, const CameraFrame &frame);
 

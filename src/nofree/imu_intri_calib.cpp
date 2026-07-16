@@ -34,8 +34,10 @@
 
 #include "nofree/imu_intri_calib.h"
 #include "spdlog/spdlog.h"
+#ifdef IKALIBR_WITH_ROS
 #include "sensor/imu_data_loader.h"
 #include "rosbag/view.h"
+#endif
 #include "nofree/imu_intri_calib_factors.hpp"
 #include "calib/estimator.h"
 
@@ -49,9 +51,41 @@ IMUIntriCalibSolver::IMUIntriCalibSolver(ns_ikalibr::IMUIntriCalibSolver::Config
     this->LoadIMUData();
 }
 
+IMUIntriCalibSolver::IMUIntriCalibSolver(DatasetSource::Ptr source,
+                                         std::string imu,
+                                         std::vector<StaticInterval> intervals,
+                                         double gravityNorm,
+                                         std::string outputPath)
+    : datasetSource(std::move(source)), datasetIntervals(std::move(intervals)) {
+    configor.IMUTopic = std::move(imu);
+    configor.gravityNorm = gravityNorm;
+    configor.outputPath = std::move(outputPath);
+    data.reserve(datasetIntervals.size());
+    for (const auto &interval : datasetIntervals) {
+        const auto frames = datasetSource->ReadIMU(configor.IMUTopic,
+                                                   {interval.begin, interval.end});
+        if (frames.empty()) {
+            throw Status(Status::CRITICAL,
+                         "static interval [{}, {}] contains no samples for IMU '{}'",
+                         interval.begin, interval.end, configor.IMUTopic);
+        }
+        data.emplace_back(frames.begin(), frames.end());
+    }
+}
+
 IMUIntriCalibSolver::Ptr IMUIntriCalibSolver::Create(
     const IMUIntriCalibSolver::Configor &configor) {
     return std::make_shared<IMUIntriCalibSolver>(configor);
+}
+
+IMUIntriCalibSolver::Ptr IMUIntriCalibSolver::Create(
+    DatasetSource::Ptr source,
+    const std::string &imu,
+    const std::vector<StaticInterval> &intervals,
+    double gravityNorm,
+    const std::string &outputPath) {
+    return std::make_shared<IMUIntriCalibSolver>(std::move(source), imu, intervals, gravityNorm,
+                                                outputPath);
 }
 
 void IMUIntriCalibSolver::Process() {
@@ -116,6 +150,10 @@ void IMUIntriCalibSolver::Process() {
 const IMUIntrinsics &IMUIntriCalibSolver::GetIntrinsics() const { return intrinsics; }
 
 void IMUIntriCalibSolver::LoadIMUData() {
+#ifndef IKALIBR_WITH_ROS
+    throw Status(Status::CRITICAL,
+                 "ROSBags were configured for IMU intrinsic calibration, but ROS support is disabled");
+#else
     auto dataLoader = IMUDataLoader::GetLoader(configor.IMUType);
     data.resize(configor.items.size());
     for (int i = 0; i < static_cast<int>(configor.items.size()); ++i) {
@@ -157,6 +195,7 @@ void IMUIntriCalibSolver::LoadIMUData() {
             }
         }
     }
+#endif
 }
 
 Eigen::Vector3d IMUIntriCalibSolver::AverageAcce(const std::list<IMUFrame::Ptr> &frames) {

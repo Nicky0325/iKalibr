@@ -36,10 +36,6 @@
 #include "pcl/common/transforms.h"
 #include "opencv2/imgproc.hpp"
 
-namespace {
-bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
-}
-
 namespace ns_ikalibr {
 
 VisualLiDARCovisibility::VisualLiDARCovisibility(IKalibrPointCloud::Ptr cloudMap)

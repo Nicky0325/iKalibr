@@ -39,10 +39,6 @@
 #include "opencv2/core.hpp"
 #include "util/cloud_define.hpp"
 
-namespace {
-bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
-}
-
 namespace ns_ikalibr {
 class VisualLiDARCovisibility {
 public:

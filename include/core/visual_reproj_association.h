@@ -36,7 +36,7 @@
 #define IKALIBR_VISUAL_REPROJ_ASSOCIATION_H
 
 #include "util/utils.h"
-#include "sensor/camera_data_loader.h"
+#include "sensor/sensor_model.h"
 #include "veta/camera/pinhole.h"
 
 namespace {

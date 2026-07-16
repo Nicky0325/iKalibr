@@ -49,6 +49,7 @@ bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
 }
 
 namespace ns_ikalibr {
+class DatasetSource;
 #define SE3_SEN_TO_REF(SENSOR1, IDX1, SENSOR2, IDX2)                                            \
     [[nodiscard]] Sophus::SE3d SE3_##SENSOR1##IDX1##To##SENSOR2##IDX2(const std::string &topic) \
         const {                                                                                 \
@@ -299,7 +300,7 @@ public:
 
     // set the params to the init values, the intrinsic coeff of camera will load from the config
     // file make sure load and check config before initialize the parameters
-    static CalibParamManager::Ptr InitParamsFromConfigor();
+    static CalibParamManager::Ptr InitParamsFromConfigor(const DatasetSource *datasetSource = nullptr);
 
 public:
     // Serialization

@@ -426,7 +426,7 @@ Viewer &Viewer::AddRGBDFrame(const RGBDFrame::Ptr &frame,
     } else {
         auto cMat = frame->CreateColorDepthMap(intri, false);
         auto dMat = frame->GetDepthImage();
-        cloud = RGBDFrame(INVALID_TIME_STAMP, cv::Mat(), cMat, dMat).CreatePointCloud(intri);
+        cloud = RGBDFrame(-1.0, cv::Mat(), cMat, dMat).CreatePointCloud(intri);
     }
     AddEntityLocal({ns_viewer::Cloud<ColorPoint>::Create(cloud, size)}, view);
     return *this;

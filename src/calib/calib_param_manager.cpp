@@ -33,13 +33,14 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 #include "calib/calib_param_manager.h"
+#include "dataset/dataset_source.h"
 #include "util/status.hpp"
 #include "util/utils_tpl.hpp"
 #include "spdlog/fmt/bundled/color.h"
 #include "opencv2/calib3d.hpp"
 #include "opencv2/imgproc/imgproc.hpp"
 #include "spdlog/spdlog.h"
-#include "sensor/lidar_data_loader.h"
+#include "sensor/sensor_model.h"
 #include "tiny-viewer/object/radar.h"
 #include "tiny-viewer/object/lidar.h"
 #include "tiny-viewer/object/imu.h"
@@ -120,7 +121,8 @@ CalibParamManager::Ptr CalibParamManager::Create(const std::vector<std::string> 
                                                rgbdTopics, eventTopics);
 }
 
-CalibParamManager::Ptr CalibParamManager::InitParamsFromConfigor() {
+CalibParamManager::Ptr CalibParamManager::InitParamsFromConfigor(
+    const DatasetSource *datasetSource) {
     spdlog::info("initialize calibration parameter manager using configor...");
 
     auto parMarg = CalibParamManager::Create(ExtractKeysAsVec(Configor::DataStream::IMUTopics),
@@ -136,8 +138,43 @@ CalibParamManager::Ptr CalibParamManager::InitParamsFromConfigor() {
                                        Configor::Preference::OutputDataFormat);
     }
     for (const auto &[topic, config] : Configor::DataStream::CameraTopics) {
-        parMarg->INTRI.Camera.at(topic) =
-            ParIntri::LoadCameraIntri(config.Intrinsics, Configor::Preference::OutputDataFormat);
+        if (datasetSource == nullptr) {
+            parMarg->INTRI.Camera.at(topic) =
+                ParIntri::LoadCameraIntri(config.Intrinsics,
+                                          Configor::Preference::OutputDataFormat);
+            continue;
+        }
+        const auto &camera = datasetSource->CameraInfo(topic);
+        const auto &intri = camera.intrinsic;
+        if (camera.geometry == CameraGeometry::UNDISTORTED ||
+            intri.distortion_model == DistortionModel::BROWN_CONRADY) {
+            std::array<double, 5> d{};
+            if (camera.geometry == CameraGeometry::RAW_DISTORTED) {
+                if (intri.distortion.size() != d.size()) {
+                    throw Status(Status::CRITICAL,
+                                 "dataset camera '{}' Brown model requires five coefficients",
+                                 topic);
+                }
+                std::copy(intri.distortion.begin(), intri.distortion.end(), d.begin());
+            }
+            parMarg->INTRI.Camera.at(topic) = ns_veta::PinholeIntrinsicBrownT2::Create(
+                intri.width, intri.height, intri.fx, intri.fy, intri.cx, intri.cy, d[0], d[1],
+                d[2], d[3], d[4]);
+        } else if (intri.distortion_model == DistortionModel::EQUIDISTANT) {
+            if (intri.distortion.size() != 4) {
+                throw Status(Status::CRITICAL,
+                             "dataset camera '{}' equidistant model requires four coefficients",
+                             topic);
+            }
+            parMarg->INTRI.Camera.at(topic) = ns_veta::PinholeIntrinsicFisheye::Create(
+                intri.width, intri.height, intri.fx, intri.fy, intri.cx, intri.cy,
+                intri.distortion.at(0), intri.distortion.at(1), intri.distortion.at(2),
+                intri.distortion.at(3));
+        } else {
+            throw Status(Status::CRITICAL,
+                         "dataset camera '{}' has no supported explicit intrinsic mapping", topic);
+        }
+        parMarg->TEMPORAL.RS_READOUT.at(topic) = camera.nominal_readout_seconds;
     }
     for (auto &[topic, intri] : parMarg->INTRI.RGBD) {
         intri = RGBDIntrinsics::Create(

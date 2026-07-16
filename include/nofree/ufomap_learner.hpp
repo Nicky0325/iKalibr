@@ -37,6 +37,7 @@
 
 #include "core/pts_association.h"
 #include "viewer/viewer.h"
+#include "pcl/io/pcd_io.h"
 
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);

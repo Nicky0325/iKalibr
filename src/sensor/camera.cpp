@@ -33,31 +33,27 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 #include "sensor/camera.h"
-#include "spdlog/spdlog.h"
 
-namespace {
-bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
-}
+#include <iostream>
 
 namespace ns_ikalibr {
 
-CameraFrame::CameraFrame(double timestamp, cv::Mat greyImg, cv::Mat colorImg, ns_veta::IndexT id)
+CameraFrame::CameraFrame(double timestamp, cv::Mat greyImg, cv::Mat colorImg, std::uint64_t id)
     : _timestamp(timestamp),
       _greyImg(std::move(greyImg)),
       _colorImg(std::move(colorImg)),
       _id(id) {
-    if (!greyImg.empty() && !colorImg.empty() && greyImg.size() != colorImg.size()) {
-        spdlog::warn(
-            "the size of grey image ({}x{}) is not the same as the one of color image ({}x{})!",
-            greyImg.size().width, greyImg.size().height, colorImg.size().width,
-            colorImg.size().height);
+    if (!_greyImg.empty() && !_colorImg.empty() && _greyImg.size() != _colorImg.size()) {
+        std::clog << "warning: grey image size (" << _greyImg.cols << 'x' << _greyImg.rows
+                  << ") differs from color image size (" << _colorImg.cols << 'x'
+                  << _colorImg.rows << ")\n";
     }
 }
 
 CameraFrame::Ptr CameraFrame::Create(double timestamp,
                                      const cv::Mat &greyImg,
                                      const cv::Mat &colorImg,
-                                     ns_veta::IndexT id) {
+                                     std::uint64_t id) {
     return std::make_shared<CameraFrame>(timestamp, greyImg, colorImg, id);
 }
 
@@ -77,9 +73,9 @@ void CameraFrame::ReleaseMat() {
     _colorImg.release();
 }
 
-ns_veta::IndexT CameraFrame::GetId() const { return _id; }
+std::uint64_t CameraFrame::GetId() const { return _id; }
 
-void CameraFrame::SetId(ns_veta::IndexT id) { _id = id; }
+void CameraFrame::SetId(std::uint64_t id) { _id = id; }
 
 cv::Mat &CameraFrame::GetColorImage() { return _colorImg; }
 }  // namespace ns_ikalibr

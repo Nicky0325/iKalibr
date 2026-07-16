@@ -43,8 +43,11 @@
 #include "sensor/rgbd.h"
 #include "sensor/event.h"
 #include "util/status.hpp"
+#include "dataset/dataset_source.h"
 #include "veta/veta.h"
+#ifdef IKALIBR_WITH_ROS
 #include "rosbag/bag.h"
+#endif
 
 namespace {
 bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
@@ -80,12 +83,14 @@ private:
     double _alignedStartTimestamp{};
     double _alignedEndTimestamp{};
 
+    DatasetSource::Ptr _datasetSource;
+
 public:
     // using config information to load and adjust data in this constructor
-    CalibDataManager();
+    explicit CalibDataManager(DatasetSource::Ptr datasetSource = nullptr);
 
     // the creator
-    static CalibDataManager::Ptr Create();
+    static CalibDataManager::Ptr Create(DatasetSource::Ptr datasetSource = nullptr);
 
     // get raw imu measurements
     [[nodiscard]] const std::map<std::string, std::vector<IMUFrame::Ptr>> &GetIMUMeasurements()
@@ -259,13 +264,15 @@ protected:
     // output the data status
     void OutputDataStatus() const;
 
+    void LoadDatasetSource();
+
     template <typename MesSeqType>
     static void CheckTopicExists(const std::string &topic,
                                  const std::map<std::string, MesSeqType> &mesSeq) {
         if (auto iter = mesSeq.find(topic); iter == mesSeq.end() || iter->second.empty()) {
             throw Status(Status::CRITICAL,
                          "there is no data in topic '{}'! "
-                         "check your configure file and rosbag!",
+                         "check your configure file and dataset source or ROS bag!",
                          topic);
         }
     }
@@ -294,10 +301,12 @@ protected:
         }
     }
 
+#ifdef IKALIBR_WITH_ROS
     static std::uint32_t MessageNumInTopic(const rosbag::Bag *bag,
                                            const std::string &topic,
                                            const ros::Time &begTime,
                                            const ros::Time &endTime);
+#endif
 };
 
 }  // namespace ns_ikalibr

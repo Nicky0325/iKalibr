@@ -1,0 +1,9 @@
+schema_version: 1
+dataset_manifest: dataset.yaml
+workflow: IMU_INTRINSIC
+sensors: {imus: [imu], cameras: [], lidars: []}
+# This U-turn recording does not contain the required six stationary poses.
+# Add six future-capture intervals with distinct gravity_direction vectors.
+static_intervals: []
+solver:
+  gravity_norm: 9.80665

@@ -38,9 +38,8 @@
 #include "sensor/camera.h"
 #include "util/cloud_define.hpp"
 
-namespace {
-bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
-}
+#include <cstdint>
+#include <limits>
 
 namespace ns_ikalibr {
 struct RGBDIntrinsics;
@@ -55,18 +54,18 @@ protected:
 
 public:
     // constructor
-    explicit RGBDFrame(double timestamp = INVALID_TIME_STAMP,
+    explicit RGBDFrame(double timestamp = -1.0,
                        const cv::Mat &greyImg = cv::Mat(),
                        const cv::Mat &colorImg = cv::Mat(),
                        cv::Mat depthImg = cv::Mat(),
-                       ns_veta::IndexT id = ns_veta::UndefinedIndexT);
+                       std::uint64_t id = std::numeric_limits<std::uint64_t>::max());
 
     // creator
-    static RGBDFrame::Ptr Create(double timestamp = INVALID_TIME_STAMP,
+    static RGBDFrame::Ptr Create(double timestamp = -1.0,
                                  const cv::Mat &greyImg = cv::Mat(),
                                  const cv::Mat &colorImg = cv::Mat(),
                                  const cv::Mat &depthImg = cv::Mat(),
-                                 ns_veta::IndexT id = ns_veta::UndefinedIndexT);
+                                 std::uint64_t id = std::numeric_limits<std::uint64_t>::max());
 
     cv::Mat &GetDepthImage();
 
@@ -96,18 +95,18 @@ public:
 protected:
     double _timestamp;
     cv::Mat _depthImg;
-    ns_veta::IndexT _id;
+    std::uint64_t _id;
 
 public:
     // constructor
-    explicit DepthFrame(double timestamp = INVALID_TIME_STAMP,
+    explicit DepthFrame(double timestamp = -1.0,
                         cv::Mat depthImg = cv::Mat(),
-                        ns_veta::IndexT id = ns_veta::UndefinedIndexT);
+                        std::uint64_t id = std::numeric_limits<std::uint64_t>::max());
 
     // creator
-    static DepthFrame::Ptr Create(double timestamp = INVALID_TIME_STAMP,
+    static DepthFrame::Ptr Create(double timestamp = -1.0,
                                   const cv::Mat &depthImg = cv::Mat(),
-                                  ns_veta::IndexT id = ns_veta::UndefinedIndexT);
+                                  std::uint64_t id = std::numeric_limits<std::uint64_t>::max());
 
     cv::Mat &GetDepthImage();
 
@@ -118,9 +117,9 @@ public:
 
     void SetTimestamp(double timestamp);
 
-    [[nodiscard]] ns_veta::IndexT GetId() const;
+    [[nodiscard]] std::uint64_t GetId() const;
 
-    void SetId(ns_veta::IndexT id);
+    void SetId(std::uint64_t id);
 
     friend std::ostream &operator<<(std::ostream &os, const DepthFrame &frame);
 };

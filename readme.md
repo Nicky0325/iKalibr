@@ -4,6 +4,8 @@
 
 ---
 
+For directory/manifest input without ROS, see [ROS-free datasets](docs/ros-free-datasets.md).
+
 <h3 align="center">iKalibr: Unified Targetless Spatiotemporal Calibration Framework</h3>
 <p align="center">
     <a href="https://github.com/Unsigned-Long"><strong>Author » Shuolong Chen</strong></a>

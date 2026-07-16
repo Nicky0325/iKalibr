@@ -37,6 +37,7 @@
 #include "util/status.hpp"
 #include "util/utils.h"
 #include "pcl/filters/voxel_grid.h"
+#include "pcl/io/pcd_io.h"
 #include "ufo/map/predicate/predicates.h"
 #include "tiny-viewer/core/multi_viewer.h"
 #include "util/cloud_define.hpp"

@@ -36,7 +36,9 @@
 #include "spdlog/spdlog.h"
 #include "util/status.hpp"
 #include "magic_enum_flags.hpp"
+#ifdef IKALIBR_WITH_ROS
 #include "ros/package.h"
+#endif
 #include "filesystem"
 #include "cereal/types/vector.hpp"
 #include "cereal/types/set.hpp"
@@ -48,6 +50,32 @@ bool IKALIBR_UNIQUE_NAME(_2_) = ns_ikalibr::_1_(__FILE__);
 }
 
 namespace ns_ikalibr {
+namespace {
+
+std::string ResolvePackageDataPath() {
+#ifndef IKALIBR_SHARE_DIR
+#define IKALIBR_SHARE_DIR "/usr/local/share/ikalibr"
+#endif
+#ifdef __linux__
+    std::error_code error;
+    const auto executable = std::filesystem::canonical("/proc/self/exe", error);
+    if (!error) {
+        const auto besideExecutable =
+            executable.parent_path().parent_path() / "share" / "ikalibr";
+        if (std::filesystem::exists(besideExecutable)) return besideExecutable.string();
+    }
+#endif
+    const std::filesystem::path installed(IKALIBR_SHARE_DIR);
+    if (std::filesystem::exists(installed)) return installed.string();
+#ifdef IKALIBR_WITH_ROS
+    const auto rosPackage = ros::package::getPath("ikalibr");
+    if (!rosPackage.empty()) return rosPackage;
+#endif
+    return installed.string();
+}
+
+}  // namespace
+
 const static std::map<std::string, OutputOption> OutputOptionMap = {
     {"NONE", OutputOption::NONE},
     {"ParamInEachIter", OutputOption::ParamInEachIter},
@@ -85,7 +113,7 @@ std::string Configor::DataStream::BagPath = {};
 double Configor::DataStream::BeginTime = {};
 double Configor::DataStream::Duration = {};
 std::string Configor::DataStream::OutputPath = {};
-const std::string Configor::DataStream::PkgPath = ros::package::getPath("ikalibr");
+const std::string Configor::DataStream::PkgPath = ResolvePackageDataPath();
 const std::string Configor::DataStream::DebugPath = PkgPath + "/debug/";
 
 std::string Configor::Prior::SpatTempPrioriPath = {};
@@ -310,7 +338,7 @@ void Configor::PrintMainFields() {
 #undef DESC_FORMAT
 }
 
-void Configor::CheckConfigure() {
+void Configor::CheckConfigure(bool validateLegacyIO) {
     // one imu need to be involved in ikalibr
     if (DataStream::IMUTopics.empty()) {
         throw Status(
@@ -436,17 +464,19 @@ void Configor::CheckConfigure() {
         throw Status(Status::ERROR, "the reference IMU is not set, it should be one of the IMUs!");
     }
 
-    if (!std::filesystem::exists(DataStream::BagPath)) {
-        throw Status(Status::ERROR, "can not find the ros bag (i.e., DataStream::BagPath)!");
-    }
-    if (DataStream::OutputPath.empty()) {
-        throw Status(Status::ERROR, "the output path (i.e., DataStream::OutputPath) is empty!");
-    }
-    if (!std::filesystem::exists(DataStream::OutputPath) &&
-        !std::filesystem::create_directories(DataStream::OutputPath)) {
-        // if the output path doesn't exist and create it failed
-        throw Status(Status::ERROR,
-                     "the output path (i.e., DataStream::OutputPath) can not be created!");
+    if (validateLegacyIO) {
+        if (!std::filesystem::exists(DataStream::BagPath)) {
+            throw Status(Status::ERROR, "can not find the ros bag (i.e., DataStream::BagPath)!");
+        }
+        if (DataStream::OutputPath.empty()) {
+            throw Status(Status::ERROR, "the output path (i.e., DataStream::OutputPath) is empty!");
+        }
+        if (!std::filesystem::exists(DataStream::OutputPath) &&
+            !std::filesystem::create_directories(DataStream::OutputPath)) {
+            // if the output path doesn't exist and create it failed
+            throw Status(Status::ERROR,
+                         "the output path (i.e., DataStream::OutputPath) can not be created!");
+        }
     }
 
     if (Prior::TimeOffsetPadding <= 0.0) {
@@ -495,7 +525,9 @@ std::string Configor::GetFormatExtension() {
     return Preference::FileExtension.at(Preference::OutputDataFormat);
 }
 
-bool Configor::LoadConfigure(const std::string &filename, CerealArchiveType::Enum archiveType) {
+bool Configor::LoadConfigure(const std::string &filename,
+                             CerealArchiveType::Enum archiveType,
+                             bool validateLegacyIO) {
     // load configure info
     std::ifstream file(filename);
     if (!file.is_open()) {
@@ -541,8 +573,25 @@ bool Configor::LoadConfigure(const std::string &filename, CerealArchiveType::Enu
         }
     }
 
+    const auto configDirectory = std::filesystem::absolute(filename).parent_path();
+    const auto resolveRelative = [&configDirectory](std::string &value) {
+        if (value.empty()) return;
+        std::filesystem::path path(value);
+        if (path.is_relative()) value = (configDirectory / path).lexically_normal().string();
+    };
+    for (auto &entry : DataStream::IMUTopics) {
+        resolveRelative(entry.second.Intrinsics);
+    }
+    for (auto &entry : DataStream::CameraTopics) {
+        resolveRelative(entry.second.Intrinsics);
+    }
+    for (auto &entry : DataStream::RGBDTopics) {
+        resolveRelative(entry.second.Intrinsics);
+    }
+    resolveRelative(Prior::SpatTempPrioriPath);
+
     // perform checking
-    ns_ikalibr::Configor::CheckConfigure();
+    ns_ikalibr::Configor::CheckConfigure(validateLegacyIO);
     return true;
 }
 

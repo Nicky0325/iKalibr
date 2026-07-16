@@ -1,0 +1,25 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Eigen3)
+find_dependency(OpenCV)
+find_dependency(PCL COMPONENTS common io)
+find_dependency(yaml-cpp)
+if(@IKALIBR_DATASET_WITH_CEREAL@)
+    find_path(IKALIBR_CEREAL_INCLUDE_DIR cereal/cereal.hpp)
+    if(NOT IKALIBR_CEREAL_INCLUDE_DIR)
+        set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
+        set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+            "iKalibr was built with engine serialization support, but cereal/cereal.hpp was not found")
+        return()
+    endif()
+    if(NOT TARGET cereal::cereal)
+        add_library(cereal::cereal INTERFACE IMPORTED)
+        set_target_properties(cereal::cereal PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${IKALIBR_CEREAL_INCLUDE_DIR}")
+    endif()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/iKalibrDatasetTargets.cmake")
+
+check_required_components(ikalibr)

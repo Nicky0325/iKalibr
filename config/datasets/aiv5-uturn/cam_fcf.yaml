@@ -1,0 +1,26 @@
+# Source fields are preserved from calibration/camera/cam_fcf.prototxt.
+# The dataset manifest selects exactly one geometry explicitly.
+intrinsic:
+  width: 3840
+  height: 2160
+  fx: 1673.45862
+  fy: 1672.50122
+  cx: 1923.58984
+  cy: 1079.97205
+intrinsic_raw:
+  width: 3840
+  height: 2160
+  fx: 1905.41
+  fy: 1904.32
+  cx: 1921.43
+  cy: 1079.98
+intrinsic_hal:
+  width: 3840
+  height: 2160
+  fx: 1673.45862
+  fy: 1672.50122
+  cx: 1923.58984
+  cy: 1079.97205
+distortion:
+  model: EQUIDISTANT
+  coefficients: [-0.0304322, -0.00358917, -0.00201664, 0.00132533]
